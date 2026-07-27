@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract InternshipProgressTracker {
+
+    address public owner;
+
+    struct Intern {
+        string name;
+        uint256 completedTasks;
+        bool active;
+    }
+
+    mapping(address => Intern) public interns;
+    mapping(address => bool) public isRegistered;
+
+    event InternRegistered(address wallet, string name);
+    event ProgressUpdated(address wallet, uint256 newCompletedTasks);
+    event InternDeactivated(address wallet);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Only the owner can do this");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function registerIntern(address _wallet, string memory _name) public onlyOwner {
+        require(!isRegistered[_wallet], "This intern is already registered");
+
+        interns[_wallet] = Intern(_name, 0, true);
+        isRegistered[_wallet] = true;
+
+        emit InternRegistered(_wallet, _name);
+    }
+
+    function updateProgress(address _wallet, uint256 _newCompletedTasks) public onlyOwner {
+        require(isRegistered[_wallet], "This intern does not exist");
+
+        interns[_wallet].completedTasks = _newCompletedTasks;
+
+        emit ProgressUpdated(_wallet, _newCompletedTasks);
+    }
+
+    function getIntern(address _wallet) public view returns (string memory, uint256, bool) {
+        require(isRegistered[_wallet], "This intern does not exist");
+
+        Intern memory i = interns[_wallet];
+        return (i.name, i.completedTasks, i.active);
+    }
+
+    function deactivateIntern(address _wallet) public onlyOwner {
+        require(isRegistered[_wallet], "This intern does not exist");
+
+        interns[_wallet].active = false;
+
+        emit InternDeactivated(_wallet);
+    }
+}
